@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <!-- 2-Color Mixed Royal Base: Imperial Purple + Deep Plum -->
+    <linearGradient id="royalBase" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0D051A" />
+      <stop offset="48%" stop-color="#1B0C35" />
+      <stop offset="100%" stop-color="#2A124E" />
+    </linearGradient>
+
+    <!-- Champagne Gold Ambient Glows -->
+    <radialGradient id="goldLeftGlow" cx="15%" cy="14%" r="50%">
+      <stop offset="0%" stop-color="#FAEAAC" stop-opacity="0.24" />
+      <stop offset="42%" stop-color="#E2B94B" stop-opacity="0.09" />
+      <stop offset="100%" stop-color="#110724" stop-opacity="0" />
+    </radialGradient>
+
+    <radialGradient id="goldRightGlow" cx="86%" cy="16%" r="48%">
+      <stop offset="0%" stop-color="#E2B94B" stop-opacity="0.22" />
+      <stop offset="48%" stop-color="#A87F1D" stop-opacity="0.07" />
+      <stop offset="100%" stop-color="#110724" stop-opacity="0" />
+    </radialGradient>
+
+    <radialGradient id="royalCoreGlow" cx="50%" cy="76%" r="58%">
+      <stop offset="0%" stop-color="#3B1B6E" stop-opacity="0.48" />
+      <stop offset="55%" stop-color="#1B0C35" stop-opacity="0.22" />
+      <stop offset="100%" stop-color="#0D051A" stop-opacity="0" />
+    </radialGradient>
+
+    <linearGradient id="beamGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FAEAAC" stop-opacity="0.16" />
+      <stop offset="100%" stop-color="#E2B94B" stop-opacity="0" />
+    </linearGradient>
+
+    <linearGradient id="goldArcGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#E2B94B" stop-opacity="0" />
+      <stop offset="50%" stop-color="#FAEAAC" stop-opacity="0.28" />
+      <stop offset="100%" stop-color="#E2B94B" stop-opacity="0" />
+    </linearGradient>
+  </defs>
+
+  <!-- Base Royal Imperial Purple + Gold Glows -->
+  <rect width="1600" height="900" fill="url(#royalBase)" />
+  <rect width="1600" height="900" fill="url(#goldLeftGlow)" />
+  <rect width="1600" height="900" fill="url(#goldRightGlow)" />
+  <rect width="1600" height="900" fill="url(#royalCoreGlow)" />
+
+  <!-- Royal Arena Floodlight Beams -->
+  <polygon points="160,0 310,0 650,900 100,900" fill="url(#beamGrad)" />
+  <polygon points="1290,0 1440,0 1500,900 950,900" fill="url(#beamGrad)" />
+
+  <!-- Regal Canopy Arcs -->
+  <path d="M-120 260 Q800 60 1720 260" fill="none" stroke="url(#goldArcGrad)" stroke-width="2" />
+  <path d="M-120 305 Q800 110 1720 305" fill="none" stroke="#FAEAAC" stroke-opacity="0.08" stroke-width="1.5" />
+
+  <!-- Royal Crest / Championship Pitch Geometry -->
+  <ellipse cx="800" cy="795" rx="700" ry="185" fill="none" stroke="url(#goldArcGrad)" stroke-width="2" />
+  <ellipse cx="800" cy="795" rx="470" ry="118" fill="none" stroke="url(#goldArcGrad)" stroke-width="1.5" />
+  <circle cx="800" cy="795" r="145" fill="none" stroke="#E2B94B" stroke-opacity="0.14" stroke-width="1.5" />
+  <line x1="0" y1="795" x2="1600" y2="795" stroke="url(#goldArcGrad)" stroke-width="1.5" />
+</svg>
