@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Alert,
   Avatar,
@@ -31,13 +31,20 @@ import DeleteIcon from '@mui/icons-material/Delete';
 import SearchIcon from '@mui/icons-material/Search';
 import CheckroomIcon from '@mui/icons-material/Checkroom';
 import AddIcon from '@mui/icons-material/Add';
+import RefreshIcon from '@mui/icons-material/Refresh';
 import { Link as RouterLink } from 'react-router-dom';
 import clubLogo from '../assets/club-logo.jpg';
 import JerseySvg from '../components/JerseySvg';
 import { useJersey } from '../context/JerseyContext';
 
 export default function CardsPage() {
-  const { orders, updateOrder, deleteOrder } = useJersey();
+  const { orders, loadingOrders, refreshOrders, updateOrder, deleteOrder } = useJersey();
+
+  useEffect(() => {
+    refreshOrders().catch(() => {
+      // Handled by context / snackbar if needed
+    });
+  }, [refreshOrders]);
 
   const [searchQuery, setSearchQuery] = useState('');
   const [sleeveFilter, setSleeveFilter] = useState('All');
@@ -103,7 +110,7 @@ export default function CardsPage() {
     setEditError('');
   };
 
-  const handleSaveEdit = () => {
+  const handleSaveEdit = async () => {
     const numSize = Number(editSize);
     if (!editName.trim()) {
       setEditError('Name is required.');
@@ -118,21 +125,29 @@ export default function CardsPage() {
       setEditError('Please enter a valid back number (1 - 99).');
       return;
     }
-    updateOrder(editItem.id, {
-      name: editName,
-      size: editSize,
-      backNumber: editBackNumber,
-      sleeveType: editSleeve,
-    });
-    setEditItem(null);
-    setSnackbar({ open: true, message: 'Jersey card updated successfully!', severity: 'success' });
+    try {
+      await updateOrder(editItem.id, {
+        name: editName,
+        size: editSize,
+        backNumber: editBackNumber,
+        sleeveType: editSleeve,
+      });
+      setEditItem(null);
+      setSnackbar({ open: true, message: 'Jersey card updated successfully!', severity: 'success' });
+    } catch (err) {
+      setEditError(err.message || 'Failed to update jersey card.');
+    }
   };
 
-  const handleConfirmDelete = () => {
+  const handleConfirmDelete = async () => {
     if (!deleteItem) return;
-    deleteOrder(deleteItem.id);
-    setDeleteItem(null);
-    setSnackbar({ open: true, message: 'Jersey card deleted.', severity: 'info' });
+    try {
+      await deleteOrder(deleteItem.id);
+      setDeleteItem(null);
+      setSnackbar({ open: true, message: 'Jersey card deleted.', severity: 'info' });
+    } catch (err) {
+      setSnackbar({ open: true, message: err.message || 'Failed to delete jersey card.', severity: 'error' });
+    }
   };
 
   return (
@@ -177,15 +192,31 @@ export default function CardsPage() {
           </Box>
         </Box>
 
-        <Button
-          component={RouterLink}
-          to="/"
-          variant="contained"
-          startIcon={<AddIcon />}
-          sx={{ width: { xs: '100%', sm: 'auto' }, flexShrink: 0 }}
-        >
-          New Jersey Order
-        </Button>
+        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.25} sx={{ width: { xs: '100%', sm: 'auto' }, flexShrink: 0 }}>
+          <Button
+            variant="outlined"
+            color="primary"
+            startIcon={<RefreshIcon />}
+            disabled={loadingOrders}
+            onClick={() =>
+              refreshOrders()
+                .then(() => setSnackbar({ open: true, message: 'Jersey cards refreshed.', severity: 'info' }))
+                .catch((err) => setSnackbar({ open: true, message: err.message || 'Failed to refresh.', severity: 'error' }))
+            }
+            sx={{ width: { xs: '100%', sm: 'auto' } }}
+          >
+            {loadingOrders ? 'Refreshing...' : 'Refresh'}
+          </Button>
+          <Button
+            component={RouterLink}
+            to="/"
+            variant="contained"
+            startIcon={<AddIcon />}
+            sx={{ width: { xs: '100%', sm: 'auto' }, flexShrink: 0 }}
+          >
+            New Jersey Order
+          </Button>
+        </Stack>
       </Stack>
 
       {/* Summary Stat Cards */}

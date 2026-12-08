@@ -37,6 +37,8 @@ export default function OrderPage() {
   const [backNumber, setBackNumber] = useState('');
   const [sleeveType, setSleeveType] = useState('Half Hand');
   const [errors, setErrors] = useState({});
+  const [submitError, setSubmitError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
   const [submittedCard, setSubmittedCard] = useState(null);
   const [snackbarOpen, setSnackbarOpen] = useState(false);
 
@@ -57,18 +59,26 @@ export default function OrderPage() {
     return Object.keys(nextErrors).length === 0;
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    setSubmitError('');
     if (!validate()) return;
 
-    const created = addOrder({ name, size, backNumber, sleeveType });
-    setSubmittedCard(created);
-    setSnackbarOpen(true);
-    setName('');
-    setSize('40');
-    setBackNumber('');
-    setSleeveType('Half Hand');
-    setErrors({});
+    setSubmitting(true);
+    try {
+      const created = await addOrder({ name, size, backNumber, sleeveType });
+      setSubmittedCard(created);
+      setSnackbarOpen(true);
+      setName('');
+      setSize('40');
+      setBackNumber('');
+      setSleeveType('Half Hand');
+      setErrors({});
+    } catch (err) {
+      setSubmitError(err.message || 'Failed to submit jersey order. Please try again.');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -162,6 +172,12 @@ export default function OrderPage() {
               </Box>
 
               <Divider sx={{ mb: 3 }} />
+
+              {submitError && (
+                <Alert severity="error" sx={{ mb: 2.5, borderRadius: 2 }}>
+                  {submitError}
+                </Alert>
+              )}
 
               <Box component="form" onSubmit={handleSubmit} noValidate>
                 <Stack spacing={2.75}>
@@ -298,10 +314,11 @@ export default function OrderPage() {
                     type="submit"
                     variant="contained"
                     size="large"
+                    disabled={submitting}
                     endIcon={<SendIcon />}
                     sx={{ py: 1.6, fontSize: '1rem', fontWeight: 800, mt: 0.5 }}
                   >
-                    Submit Jersey Order
+                    {submitting ? 'Submitting...' : 'Submit Jersey Order'}
                   </Button>
                 </Stack>
               </Box>

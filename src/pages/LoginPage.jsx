@@ -30,6 +30,7 @@ export default function LoginPage() {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
     if (isAuthenticated) {
@@ -37,14 +38,16 @@ export default function LoginPage() {
     }
   }, [isAuthenticated, navigate]);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
     if (!email.trim() || !password) {
       setError('Please enter both email and password.');
       return;
     }
-    const result = login(email, password);
+    setSubmitting(true);
+    const result = await login(email, password);
+    setSubmitting(false);
     if (result.success) {
       navigate('/orders', { replace: true });
     } else {
@@ -167,10 +170,11 @@ export default function LoginPage() {
                 type="submit"
                 variant="contained"
                 size="large"
+                disabled={submitting}
                 endIcon={<LoginIcon />}
                 sx={{ py: 1.5, fontSize: '1rem', fontWeight: 800, mt: 0.5 }}
               >
-                Open Jersey Cards Page
+                {submitting ? 'Signing In...' : 'Open Jersey Cards Page'}
               </Button>
             </Stack>
           </Box>

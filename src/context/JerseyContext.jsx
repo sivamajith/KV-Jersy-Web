@@ -1,120 +1,126 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { apiRequest } from '../api/client';
 
 const JerseyContext = createContext(null);
 
-const ORDERS_STORAGE_KEY = 'cskv_jersey_orders';
-const AUTH_STORAGE_KEY = 'cskv_admin_auth';
+const AUTH_TOKEN_KEY = 'cskv_admin_token';
 
-export const ADMIN_EMAIL = 'admin@citizensportsclubkv.com';
-export const ADMIN_PASSWORD = 'Citizen@2026';
-
-const INITIAL_SAMPLE_ORDERS = [
-  {
-    id: 'CSKV-1001',
-    name: 'Karthik V',
-    size: '40',
-    backNumber: '10',
-    sleeveType: 'Half Hand',
-    createdAt: new Date(Date.now() - 86400000 * 2).toISOString(),
-  },
-  {
-    id: 'CSKV-1002',
-    name: 'Arjun Kumar',
-    size: '42',
-    backNumber: '7',
-    sleeveType: 'Full Hand',
-    createdAt: new Date(Date.now() - 86400000).toISOString(),
-  },
-];
-
-function loadInitialOrders() {
+function getStoredToken() {
   try {
-    const saved = localStorage.getItem(ORDERS_STORAGE_KEY);
-    if (saved) {
-      return JSON.parse(saved);
-    }
-    localStorage.setItem(ORDERS_STORAGE_KEY, JSON.stringify(INITIAL_SAMPLE_ORDERS));
-    return INITIAL_SAMPLE_ORDERS;
+    return localStorage.getItem(AUTH_TOKEN_KEY) || '';
   } catch {
-    return INITIAL_SAMPLE_ORDERS;
+    return '';
   }
 }
 
 export function JerseyProvider({ children }) {
-  const [orders, setOrders] = useState(loadInitialOrders);
-  const [isAuthenticated, setIsAuthenticated] = useState(() => {
+  const [token, setToken] = useState(getStoredToken);
+  const [orders, setOrders] = useState([]);
+  const [loadingOrders, setLoadingOrders] = useState(false);
+
+  const isAuthenticated = Boolean(token);
+
+  const logout = useCallback(() => {
+    setToken('');
+    setOrders([]);
     try {
-      return localStorage.getItem(AUTH_STORAGE_KEY) === 'true';
+      localStorage.removeItem(AUTH_TOKEN_KEY);
     } catch {
-      return false;
+      // Ignore storage errors
     }
-  });
+  }, []);
+
+  const refreshOrders = useCallback(
+    async (overrideToken) => {
+      const activeToken = overrideToken ?? token;
+      if (!activeToken) return [];
+
+      setLoadingOrders(true);
+      try {
+        const data = await apiRequest('/orders', { token: activeToken });
+        setOrders(data);
+        return data;
+      } catch (error) {
+        if (error.status === 401) {
+          logout();
+        }
+        throw error;
+      } finally {
+        setLoadingOrders(false);
+      }
+    },
+    [token, logout]
+  );
 
   useEffect(() => {
-    try {
-      localStorage.setItem(ORDERS_STORAGE_KEY, JSON.stringify(orders));
-    } catch {
-      // Ignore storage quota errors
+    if (token) {
+      refreshOrders(token).catch(() => {
+        // Handled in refreshOrders (e.g. 401 logs out)
+      });
     }
-  }, [orders]);
+  }, [token, refreshOrders]);
 
-  const addOrder = ({ name, size, backNumber, sleeveType }) => {
-    const nextNumber = 1001 + orders.length + Math.floor(Math.random() * 90);
-    const newOrder = {
-      id: `CSKV-${nextNumber}`,
-      name: name.trim(),
-      size: String(size).trim(),
-      backNumber: String(backNumber).trim(),
-      sleeveType,
-      createdAt: new Date().toISOString(),
-    };
-    setOrders((prev) => [newOrder, ...prev]);
-    return newOrder;
+  const addOrder = async ({ name, size, backNumber, sleeveType }) => {
+    const created = await apiRequest('/orders', {
+      method: 'POST',
+      body: {
+        name: name.trim(),
+        size: String(size).trim(),
+        backNumber: String(backNumber).trim(),
+        sleeveType,
+      },
+    });
+
+    if (token) {
+      setOrders((prev) => [created, ...prev]);
+    }
+    return created;
   };
 
-  const updateOrder = (id, updatedFields) => {
-    setOrders((prev) =>
-      prev.map((order) =>
-        order.id === id
-          ? {
-              ...order,
-              name: updatedFields.name.trim(),
-              size: String(updatedFields.size).trim(),
-              backNumber: String(updatedFields.backNumber).trim(),
-              sleeveType: updatedFields.sleeveType,
-              updatedAt: new Date().toISOString(),
-            }
-          : order
-      )
-    );
+  const updateOrder = async (id, updatedFields) => {
+    const updated = await apiRequest(`/orders/${encodeURIComponent(id)}`, {
+      method: 'PUT',
+      token,
+      body: {
+        name: updatedFields.name.trim(),
+        size: String(updatedFields.size).trim(),
+        backNumber: String(updatedFields.backNumber).trim(),
+        sleeveType: updatedFields.sleeveType,
+      },
+    });
+
+    setOrders((prev) => prev.map((order) => (order.id === id ? updated : order)));
+    return updated;
   };
 
-  const deleteOrder = (id) => {
+  const deleteOrder = async (id) => {
+    await apiRequest(`/orders/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+      token,
+    });
     setOrders((prev) => prev.filter((order) => order.id !== id));
   };
 
-  const login = (email, password) => {
-    if (
-      email.trim().toLowerCase() === ADMIN_EMAIL.toLowerCase() &&
-      password === ADMIN_PASSWORD
-    ) {
-      setIsAuthenticated(true);
+  const login = async (email, password) => {
+    try {
+      const data = await apiRequest('/auth/login', {
+        method: 'POST',
+        body: { email: email.trim(), password },
+      });
+
       try {
-        localStorage.setItem(AUTH_STORAGE_KEY, 'true');
+        localStorage.setItem(AUTH_TOKEN_KEY, data.token);
       } catch {
         // Ignore storage errors
       }
+      setToken(data.token);
+      await refreshOrders(data.token);
       return { success: true };
-    }
-    return { success: false, message: 'Invalid email or password. Please try again.' };
-  };
-
-  const logout = () => {
-    setIsAuthenticated(false);
-    try {
-      localStorage.removeItem(AUTH_STORAGE_KEY);
-    } catch {
-      // Ignore storage errors
+    } catch (error) {
+      return {
+        success: false,
+        message: error.message || 'Invalid email or password. Please try again.',
+      };
     }
   };
 
@@ -122,6 +128,8 @@ export function JerseyProvider({ children }) {
     <JerseyContext.Provider
       value={{
         orders,
+        loadingOrders,
+        refreshOrders,
         addOrder,
         updateOrder,
         deleteOrder,
